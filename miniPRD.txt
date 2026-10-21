@@ -119,6 +119,9 @@ Discord and want the richer visual formatting.
     With --quiet, between 10 PM and the morning brief time it is held and
     delivered at the brief time. First user: the power-outage watcher
     (section 10).
+[x] Event titles from Telegram (2026-10-21): keep the sender's words and
+    verbs, but fix capitals and obvious misspellings ("dentst" -> "dentist").
+    Names, places and unsure words stay as typed.
 [x] Discord vs Telegram: RESOLVED 2026-09-25 after a trial. Telegram only;
     the Discord notifier stays in the code and is one uncommented config
     section away. Discord's messages were redundant.

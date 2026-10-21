@@ -57,7 +57,10 @@ Rules:
 - title: the sender's own words, minus the date, time and reminder phrases.
   Keep their verbs and nouns as typed ("Schedule X", "Call Y", "Book Z"):
   never reword, shorten, or reinterpret what kind of thing it is. Capitalize
-  the first word and any proper nouns; leave the rest as written.
+  the first word and any proper nouns, and fix obvious misspellings and
+  typos ("dentst" -> "dentist", "teh" -> "the"). Leave names, places and
+  words you aren't sure about as typed; leave the rest as written. Don't
+  mention these fixes in the note.
 - If there is no clear event, or no date can be worked out, set
   understood=false and say why in problem.
 - note: anything you assumed or dropped, in a few words; otherwise null."""
