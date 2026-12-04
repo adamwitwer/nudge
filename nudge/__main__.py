@@ -128,9 +128,7 @@ def cmd_morning(args) -> None:
     tz = ZoneInfo(gcal.user_timezone(svc))
     now = datetime.now(timezone.utc)
     items = agenda.today(svc, cfg.calendars, tz, now, cfg.morning.tag)
-    events, defaults = audit.collect(svc, cfg.calendars, tz, now, cfg.morning.days)
-    findings = audit.find_missing(events, defaults, tz, cfg.morning.tag)
-    msg = morning.build_message(items, findings, now, tz, cfg.emoji)
+    msg = morning.build_message(items, now, tz, cfg.emoji)
     _print(msg)
     if args.send:
         _send(cfg, msg)
@@ -186,11 +184,11 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_send)
 
     p = sub.add_parser("audit", help="list upcoming events with no popup notification")
-    p.add_argument("--days", type=int, help="look-ahead (default: audit.days, 14)")
-    p.add_argument("--send", action="store_true", help="also send the list (via audit.via)")
+    p.add_argument("--days", type=int, help="look-ahead (default: morning.days, 14)")
+    p.add_argument("--send", action="store_true", help="also send the list (via morning.via)")
     p.set_defaults(func=cmd_audit)
 
-    p = sub.add_parser("morning", help="today's agenda + audit, as the service sends it at 8:30")
+    p = sub.add_parser("morning", help="today's agenda, as the service sends it at 8:30")
     p.add_argument("--send", action="store_true", help="also send it (via morning.via)")
     p.set_defaults(func=cmd_morning)
 

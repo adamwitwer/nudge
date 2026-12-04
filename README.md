@@ -34,20 +34,19 @@ are looked up in its local state.
 6. `.venv/bin/python -m nudge upcoming` shows what will fire and when.
 7. `.venv/bin/python -m nudge run` runs the service.
 
-Every morning at 8:30 nudge sends one brief to Telegram: today's events,
-followed by any event in the next 14 days with **no popup notification**
-(nudge would never fire for those). It sends even on an empty day, so a
-missing brief means the service is down. `#nonudge` in an event's description
-keeps it out of both parts. `nudge morning` runs it by hand, `nudge audit`
-just the notification check.
+Every morning at 8:30 nudge sends one brief to Telegram: today's events. It
+sends even on an empty day, so a missing brief means the service is down.
+`#nonudge` in an event's description keeps it out. `nudge morning` runs it by
+hand.
 
 ```
 ☀️ Sunday, Sep 27
 • 8:00 PM · 🗑️ Yard Trash
-
-1 event with no popup notification
-• Wed Jan 20 · Adam and Jenny's anniversary (repeats)
 ```
+
+An event with no popup notification gets no reminder, and that's fine: nudge
+doesn't nag about it. To check by hand, `nudge audit` lists the next 14 days'
+events that have no popup.
 
 ## Creating events from Telegram
 

@@ -45,21 +45,18 @@ def test_agenda_orders_all_day_first(monkeypatch):
     ]
 
 
-def test_brief_merges_agenda_and_audit(monkeypatch):
+def test_brief_is_the_agenda(monkeypatch):
     monkeypatch.setattr(agenda.gcal, "list_events", lambda *a: [ev("a", "Recycling", "2026-09-25T20:00:00-04:00")])
     day = agenda.today(None, [CAL], NY, NOW, "")
-    findings = audit.find_missing([(CAL, ev("x", "Soccer", "2026-09-27T17:00:00-04:00", reminders={"useDefault": False}, recurringEventId="s"))], {CAL: []}, NY, "")
-    msg = morning.build_message(day, findings, NOW, NY, RULES)
+    msg = morning.build_message(day, NOW, NY, RULES)
     assert as_html(msg) == (
         "☀️ <b>Friday, Sep 25</b>"
         "\n• 8:00 PM · ♻️ Recycling"
-        "\n\n<b>1 event with no popup notification</b>"
-        "\n• Sun Sep 27 5:00 PM · Soccer (repeats)"
     )
 
 
 def test_empty_day_still_says_something():
-    msg = morning.build_message([], [], NOW, NY, RULES)
+    msg = morning.build_message([], NOW, NY, RULES)
     assert as_html(msg) == "☀️ <b>Friday, Sep 25</b> · nothing on the calendar today"
 
 
@@ -73,8 +70,6 @@ class FakeNotifier:
 
 def run_at(local_hm, store, monkeypatch, cfg=MorningConfig()):
     monkeypatch.setattr(agenda, "today", lambda *a: [])
-    monkeypatch.setattr(audit, "collect", lambda *a: ([], {}))
-    monkeypatch.setattr(morning.audit, "collect", lambda *a: ([], {}))
     now = datetime(2026, 9, 25, *local_hm, tzinfo=NY).astimezone(timezone.utc)
     tg, dc = FakeNotifier(), FakeNotifier("discord")
     if morning.is_due(cfg, store, now, NY):
@@ -90,6 +85,17 @@ def test_sends_once_a_day_after_830_via_telegram(monkeypatch):
     assert len(tg.sent) == 1 and dc.sent == []  # empty day still sends
     tg, _ = run_at((12, 0), store, monkeypatch)
     assert tg.sent == [] and store.get_meta(morning.LAST_RUN_KEY) == "2026-09-25"
+
+
+def test_brief_never_flags_events_without_a_popup(monkeypatch):
+    # An event with no popup is fine (2026-12-03): the brief must not list it,
+    # nor spend API calls looking for it.
+    def no_audit(*a):
+        raise AssertionError("the brief ran the no-popup audit")
+    monkeypatch.setattr(audit, "collect", no_audit)
+    tg, _ = run_at((8, 30), Store(":memory:"), monkeypatch)
+    assert len(tg.sent) == 1
+    assert "popup" not in as_html(tg.sent[0])
 
 
 def test_disabled(monkeypatch):

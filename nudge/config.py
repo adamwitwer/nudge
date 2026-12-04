@@ -20,14 +20,14 @@ class ConfigError(RuntimeError):
 
 @dataclass(frozen=True)
 class MorningConfig:
-    """The once-a-day brief: today's agenda plus the missing-popup audit."""
+    """The once-a-day brief: today's agenda."""
 
     enabled: bool = True
     at: time = time(8, 30)
     agenda: bool = True  # list today's events (and say so on an empty day)
-    days: int = 14  # audit look-ahead
+    days: int = 14  # `nudge audit` look-ahead
     via: tuple[str, ...] = ("telegram",)  # notifier names
-    tag: str = "#nonudge"  # put this in an event's description to skip it
+    tag: str = "#nonudge"  # in an event's description: left out of the agenda and `nudge audit`
 
 
 @dataclass(frozen=True)

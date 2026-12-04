@@ -14,8 +14,8 @@ PROJECT PLAN  (drafted 2026-09-21)
 
 STATUS (2026-09-28): Live on the Pi (nudge.service), Telegram only (Discord
 retired after the trial, still supported in code). Reminders with keyword
-emoji and snooze buttons, an 8:30 AM brief (today's agenda + missing-popup
-audit), and - new - creating events by typing them at the bot: parsed by the
+emoji and snooze buttons, an 8:30 AM brief (today's agenda; the
+missing-popup audit was dropped from it 2026-12-03), and - new - creating events by typing them at the bot: parsed by the
 Claude API, confirmed with buttons, undoable. M0-M4 done; week one of real
 use delivered every reminder (two crashes from an uncaught socket timeout,
 fixed 2026-09-25).
@@ -103,6 +103,9 @@ Discord and want the richer visual formatting.
 [x] Calendars: a configured list of calendar IDs (not primary-only).
 [x] Reminder method: popup only. Email reminders are ignored. Events that
     should notify get popup reminders set in GCal.
+[x] Events with no popup (2026-12-03): fine, and silent. nudge sends
+    nothing about them, not even in the morning brief. `nudge audit` can
+    list them on demand.
 [x] Duplicate GCal notifications: acceptable. The user will disable
     Google's notifications or live with them. No action for the app.
 [x] Declined events: skip them. This will rarely come up, because the target
@@ -161,14 +164,14 @@ Package layout (run as `python -m nudge <command>`):
   nudge/config.py       config.toml loader and validation
   nudge/engine.py       service loop
   nudge/agenda.py       today's events, for the morning brief
-  nudge/audit.py        events with no popup notification
+  nudge/audit.py        events with no popup notification (`nudge audit`)
   nudge/commands.py     /next, /today, /help; plain text -> event proposal
   nudge/parse.py        one Claude call (structured output) -> ParsedEvent,
                         resolved into a Proposal (datetimes, calendar id)
   nudge/create.py       preview -> Create / swap calendar / Cancel -> Undo;
                         the only code that writes to Google Calendar
   nudge/runtime.py      Runtime(cfg, store, tz, svc) for the Telegram side
-  nudge/morning.py      the 8:30 AM brief: agenda + audit in one message
+  nudge/morning.py      the 8:30 AM brief: today's agenda
   nudge/snooze.py       Telegram button taps (long-poll getUpdates in place
                         of the tick sleep), snooze re-sends
   nudge/send.py         one-off nudges for scripts; --quiet stores them
@@ -197,11 +200,9 @@ Service loop:
                             SQLite, so they survive restarts.
   Morning brief:            after morning.time (08:30) once per local day
                             (recorded in the store's meta table): today's
-                            agenda, then the next 14 days' events with no
-                            popup. Sent even when both are empty, so a
+                            agenda. Sent even when it is empty, so a
                             missing brief means the service is down.
-                            Recurring events are listed once, email-only
-                            ones flagged, #nonudge skips an event.
+                            #nonudge skips an event.
   Google auth failure:      one Discord alert telling you to re-run
                             `nudge auth`, then retry every poll.
   Time zone:                taken from the Google account setting, not from
@@ -271,7 +272,8 @@ M5  Hardening / extensions (as needed)
     - [x] Telegram notifier, with sent state tracked per notifier
       (2026-09-22)
     - [x] Daily "missing notification" audit, 8:30 AM via Telegram
-      (2026-09-22; the user's idea)
+      (2026-09-22; the user's idea). Taken out of the brief 2026-12-03: an
+      event without a popup is often on purpose. `nudge audit` remains.
     - [x] Daily agenda, merged into the 8:30 AM brief (2026-09-25). Sends on
       empty days too, so it doubles as a heartbeat.
     - [x] App identity (2026-09-22): "Ping" mark, an amber dot with two

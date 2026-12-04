@@ -1,6 +1,8 @@
 """Upcoming events with no popup notification.
 
-Part of the morning brief (see morning.py); `nudge audit` also runs it alone.
+Run by hand with `nudge audit`. It used to be part of the morning brief; it
+was taken out on 2026-12-03 because an event without a popup is often on
+purpose.
 
 nudge can only send reminders for events that have a popup notification, and
 the GCal UI makes it easy to forget one. This lists the next N days' events that
