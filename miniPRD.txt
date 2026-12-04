@@ -114,6 +114,11 @@ Discord and want the richer visual formatting.
     "late"; otherwise skip and log. The Pi is expected to be always on.
 [x] Message content: event title only, to start. No description, location,
     or links. Keep it very simple.
+[x] Snooze (2026-12-03): 💤 1 hour · 💤 1 day · 💤 1 week · ✅ Done on
+    every Telegram reminder (10 min dropped). For chores that can wait, e.g.
+    the water filters on a busy Saturday. A day or a week keeps the local
+    clock time. A snooze doesn't follow the event: if it is moved in GCal
+    meanwhile, both fire, and Done clears either.
 [x] Quiet hours: not needed for calendar reminders (their times are chosen
     in GCal). One-off nudges from scripts can ask for it: see below.
 [x] One-off nudges (2026-10-10): `nudge send "title"` sends a message that
@@ -231,8 +236,10 @@ systemctl restart nudge. Only the Pi runs `nudge run`.
   ⏰ **Dentist appointment** · in 5 minutes _(late)_
   🦷 **Dentist appointment** · started 5 minutes ago   (a snoozed reminder
                                                         coming back)
-  Telegram adds the buttons [💤 10 min] [💤 1 hour] [✅ Done]. Tapping one
-  edits the message to "💤 Snoozed until 4:05 PM" or "✅ Done".
+  🦷 **Dentist appointment** · started yesterday at 9:00 AM   (snoozed a day)
+  Telegram adds the buttons [💤 1 hour] [💤 1 day] [💤 1 week] [✅ Done].
+  Tapping one edits the message to "💤 Snoozed until 4:05 PM" (or "until
+  tomorrow at 10:00 AM", "until Sat Dec 12 at 10:00 AM") or "✅ Done".
 
   - The wording is computed at send time from the event start.
   - Emoji (2026-09-22): keyword rules in format.EmojiRules. There are
@@ -289,7 +296,8 @@ M5  Hardening / extensions (as needed)
       needed. Caveat: changing the all-day default later does not affect
       existing all-day events.
     - [x] Telegram snooze buttons: 💤 10 min · 💤 1 hour · ✅ Done
-      (2026-09-22). Snoozed reminders re-send to Telegram only.
+      (2026-09-22). Now 💤 1 hour · 💤 1 day · 💤 1 week · ✅ Done
+      (2026-12-03). Snoozed reminders re-send to Telegram only.
     - [x] Emoji keyword rules (2026-09-22)
 
 7. WRITING EVENTS (2026-09-28)

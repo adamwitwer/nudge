@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from nudge.format import Message, as_html, as_markdown, escape_markdown, lead_text, message
+from nudge.format import Message, as_html, as_markdown, day_and_time, escape_markdown, lead_text, message
 from nudge.triggers import Trigger
 
 NY = ZoneInfo("America/New_York")
@@ -33,6 +33,14 @@ def test_started_already():
     assert lead(timedelta(minutes=-3)) == "started 3 minutes ago"
     assert lead(timedelta(minutes=-70)) == "started 1 hour 10 minutes ago"
     assert lead(timedelta(hours=-7)) == "started at 5:00 AM"
+    assert lead(timedelta(days=-1)) == "started yesterday at 12:00 PM"  # snoozed a day
+    assert lead(timedelta(days=-7)) == "started Tue Sep 15 at 12:00 PM"  # snoozed a week
+
+
+def test_day_and_time():
+    assert day_and_time(NOW + timedelta(hours=4), NOW, NY) == "4:00 PM"
+    assert day_and_time(NOW + timedelta(hours=13), NOW, NY) == "tomorrow at 1:00 AM"
+    assert day_and_time(NOW + timedelta(days=7), NOW, NY) == "Tue Sep 29 at 12:00 PM"
 
 
 def test_all_day():

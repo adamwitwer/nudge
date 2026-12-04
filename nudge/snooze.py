@@ -3,9 +3,11 @@
 Every reminder sent to Telegram carries buttons whose callback_data is
 "<action>:<ref>", where ref is a `reminders` row id in the store.
 
-- snooze10 / snooze60: set snooze_until, edit the message to say so, and
-  remove the buttons. When snooze_until passes, the reminder is re-sent to
-  Telegram only, with fresh wording and new buttons.
+- snooze60 / snooze1d / snooze1w: set snooze_until, edit the message to say
+  so, and remove the buttons. When snooze_until passes, the reminder is
+  re-sent to Telegram only, with fresh wording and new buttons. A day or a
+  week keeps the local clock time, so DST doesn't shift it by an hour.
+  (snooze10 is no longer offered, but older messages still carry it.)
 - done: remove the buttons.
 
 Taps are only accepted from the configured chat.
@@ -25,7 +27,21 @@ from .store import Store
 
 log = logging.getLogger("nudge")
 
-SNOOZES = {"snooze10": timedelta(minutes=10), "snooze60": timedelta(hours=1)}
+SNOOZES = {
+    "snooze10": timedelta(minutes=10),  # dropped 2026-12-03; kept for buttons already in the chat
+    "snooze60": timedelta(hours=1),
+    "snooze1d": timedelta(days=1),
+    "snooze1w": timedelta(weeks=1),
+}
+
+
+def snooze_until(action: str, now: datetime, tz: ZoneInfo) -> datetime:
+    delta = SNOOZES[action]
+    if delta < timedelta(days=1):
+        return now + delta
+    # Days: same local clock time, even across a DST change (aware datetime
+    # arithmetic in one zone is wall-clock arithmetic).
+    return (now.astimezone(tz) + delta).astimezone(timezone.utc)
 
 
 def listen(bot: TelegramBot, rt: Runtime, seconds: float) -> None:
@@ -79,9 +95,9 @@ def handle_callback(bot: TelegramBot, rt: Runtime, cq: dict, now: datetime) -> N
         toast, note = "Done", "✅ <i>Done</i>"
         log.info("done %r", reminder.message.title)
     else:
-        until = now + SNOOZES[action]
+        until = snooze_until(action, now, tz)
         store.set_snooze(reminder.id, until)
-        when = format.clock(until.astimezone(tz))
+        when = format.day_and_time(until, now, tz)
         toast, note = f"Snoozed until {when}", f"💤 <i>Snoozed until {when}</i>"
         log.info("snoozed %r until %s", reminder.message.title, when)
 

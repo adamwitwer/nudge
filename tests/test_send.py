@@ -41,7 +41,7 @@ def test_send_goes_out_with_snooze_buttons(api):
     (method, sent), = api
     assert method == "sendMessage"
     assert sent["text"] == "⚡ <b>Power outage at 2:14 PM</b> · reset the clocks"
-    assert sent["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == f"snooze10:{msg.ref}"
+    assert sent["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == f"snooze60:{msg.ref}"
 
 
 def test_snoozed_send_repeats_its_own_detail(api):

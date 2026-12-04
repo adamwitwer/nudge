@@ -40,7 +40,7 @@ def call(token: str, method: str, params: dict | None = None, timeout: float = 1
 
 
 # Button label -> callback_data prefix. callback_data is "<action>:<ref>".
-BUTTONS = [("💤 10 min", "snooze10"), ("💤 1 hour", "snooze60"), ("✅ Done", "done")]
+BUTTONS = [("💤 1 hour", "snooze60"), ("💤 1 day", "snooze1d"), ("💤 1 week", "snooze1w"), ("✅ Done", "done")]
 
 
 def keyboard(ref: int) -> dict:

@@ -74,6 +74,17 @@ def _duration(minutes: int) -> str:
     return " ".join(([_plural(hours, "hour")] if hours else []) + ([_plural(mins, "minute")] if mins else []))
 
 
+def day_and_time(dt: datetime, now: datetime, tz: ZoneInfo) -> str:
+    """'4:00 PM' today, 'tomorrow at 4:00 PM', else 'Sat Dec 12 at 4:00 PM'."""
+    local = dt.astimezone(tz)
+    days = (local.date() - now.astimezone(tz).date()).days
+    if days == 0:
+        return clock(local)
+    if days == 1:
+        return f"tomorrow at {clock(local)}"
+    return local.strftime("%a %b ") + f"{local.day} at {clock(local)}"
+
+
 def lead_text(start: datetime, all_day: bool, now: datetime, tz: ZoneInfo) -> str:
     """'in 10 minutes', 'in 1 hour 30 minutes', 'tomorrow at 9:00 AM', 'today', ..."""
     local_start = start.astimezone(tz) if not all_day else start
@@ -92,7 +103,11 @@ def lead_text(start: datetime, all_day: bool, now: datetime, tz: ZoneInfo) -> st
     if minutes < 0:  # e.g. a snoozed reminder coming back after the start
         if timedelta(minutes=-minutes) < RELATIVE_UNDER:
             return f"started {_duration(-minutes)} ago"
-        return f"started at {clock(local_start)}"
+        if days == 0:
+            return f"started at {clock(local_start)}"
+        if days == -1:  # snoozed for a day or more
+            return f"started yesterday at {clock(local_start)}"
+        return local_start.strftime("started %a %b ") + f"{local_start.day} at {clock(local_start)}"
     if timedelta(minutes=minutes) < RELATIVE_UNDER:
         return f"in {_duration(minutes)}"
     if days == 0:

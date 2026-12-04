@@ -11,8 +11,9 @@ in GCal.
 The emoji comes from keywords in the title (trash 🗑️, birthday 🎂,
 dentist 🦷, ...). You can add your own under `[emoji.keywords]` in the config.
 
-On Telegram, each reminder has **💤 10 min**, **💤 1 hour** and **✅ Done**
-buttons. A snoozed reminder comes back (to Telegram only) with fresh wording.
+On Telegram, each reminder has **💤 1 hour**, **💤 1 day**, **💤 1 week** and
+**✅ Done** buttons. A snoozed reminder comes back (to Telegram only) with fresh
+wording; a day or a week keeps the same clock time, even across a DST change.
 Run `nudge test` on the machine that runs the service, because button taps
 are looked up in its local state.
 
