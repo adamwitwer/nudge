@@ -49,6 +49,9 @@ is a copy in `~/nudge-outage/`, so after editing it, `scp` it again and run
 `launchctl kickstart -k gui/$(id -u)/nudge.outage-watch` there. Its log is
 `~/Library/Logs/nudge-outage.log`. Details in `miniPRD.txt` section 10.
 
+**Due summer 2027:** decide how the Pi gets off Python 3.11 (see the
+2026-12-03 "Pi Python" entry in the input log).
+
 **Ideas not built yet:** reply-to-amend (see the input log: designed, parked
 on purpose), location/Meet lines for events that have them, `#emoji:`
 overrides in a description, editing or deleting existing events from Telegram
@@ -100,6 +103,7 @@ first. Status is one of: open / adopted / declined / done.
 
 | Date | Input | Status |
 |------|-------|--------|
+| 2026-12-03 | **Pi Python:** the journal warns at startup that google-api-core drops Python 3.11 after 2027-10-24 (3.11 itself reaches end of life then too). Nothing breaks that day: the installed 2.38 keeps working, pip settles on the last 3.11-compatible release, and Debian 12 LTS patches python3.11 until mid-2028. The Pi also runs hydrawise-watcher, roku-launcher and three watchlog services, so upgrading the whole system is not a casual fix. **Plan:** around summer 2027, decide whether the Pi is due for a fresh Debian 13 install (brings Python 3.13 for everything). If not, give nudge alone a uv-installed Python 3.13: `uv python install 3.13`, build a new venv beside the old one, point the unit at it, keep `venv-3.11` for rollback; Debian's updates won't cover that Python, so update it by hand. Then update the "Python 3.11+" line in Working agreements. | open: revisit summer 2027 |
 | 2026-12-03 | The user: an event with no popup is fine, so stop flagging it. The "N events with no popup notification" section is gone from the 8:30 brief, and the brief no longer fetches 14 days of events to look for them. `nudge audit` stays as a by-hand check (it never sent anything on its own). Chose removal over a config flag: nothing else needs it, and a flag would only be one more setting. | done |
 | 2026-10-21 | Rotated the Anthropic key (the old `nudge2` was expiring): it lives in `config.toml` `[claude] api_key` on the Pi (`~/Projects/nudge/`) and in `~/.config/nudge/` on the Macs. The user's idea: fix obvious misspellings in parsed titles. Added to the title rule, with names, places and unsure words left alone and no note about the fix (the note was already noisy, 2026-09-29). Checked against 5 phrasings ("dentst apointment" -> "Dentist appointment"; "Kowalczyk", "Siobhan", "Mannix" untouched). | done |
 | 2026-10-14 | "Did an un-Done reminder roll over to the next day?" No: nudge has no rollover, and Done only clears the buttons. The repeats (HVAC, Therapist search) were one non-recurring event the user moved forward, and a new start means a new dedupe key, which is the behavior they want for tasks. A "Done means finished" feature was **not recommended**: moving the event already is the rollover. The real gap is deadline events like Garbage, where a missed nudge has no second chance. Suggested first a zero-code fix (a second popup in GCal, e.g. 9 PM), then, only if the duplicate annoys, "re-nudge once if no tap within N min" (an `acked` flag on `reminders`, set by any tap, checked in `snooze.fire_due`; opt-in per event, e.g. `#nag`). **Decision:** the user is trying the second popup first and likes `#nag`; revisit after a couple of weeks. | open: trying option 1 |
