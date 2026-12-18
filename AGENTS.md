@@ -49,6 +49,15 @@ is a copy in `~/nudge-outage/`, so after editing it, `scp` it again and run
 `launchctl kickstart -k gui/$(id -u)/nudge.outage-watch` there. Its log is
 `~/Library/Logs/nudge-outage.log`. Details in `miniPRD.txt` section 10.
 
+**Recurring events from Telegram (2026-12-18):** "book club every other
+Tuesday 7pm", "HOA 2nd and 4th Tuesday", "rent on the 1st", "until Jan 29",
+"8 lessons" all work; `nudge/repeat.py` owns the rule (miniPRD section 7).
+Same change: multi-day all-day events, a location field, no 400-char cut, and
+all-day events remind at 9 AM the day before instead of 11:50 PM.
+**The dev Mac's `token.json` fails to refresh (`invalid_scope`, found
+2026-12-18):** run `python -m nudge auth` there before testing against Google
+from the Mac. The Pi's token is fine.
+
 **Due summer 2027:** decide how the Pi gets off Python 3.11 (see the
 2026-12-03 "Pi Python" entry in the input log).
 
@@ -103,6 +112,7 @@ first. Status is one of: open / adopted / declined / done.
 
 | Date | Input | Status |
 |------|-------|--------|
+| 2026-12-18 | The user: make Telegram event creation more robust, e.g. recurring meetings. The journal since 2026-09-28 showed three real failures: a weekly chore created once (the model's note said recurrence wasn't supported), a "location: ..." phrase left in a title, and pasted confirmations near the 400-char cut. Built repeats as **structured fields, not a model-written RRULE**, so the code can validate them, move the start onto the pattern, and describe exactly what gets written. **Refuse, don't approximate:** a wrong series repeats its mistake every week, while a refusal costs one message. Also found: the 10 min default on an all-day event fires at 11:50 PM the night before (popups count back from midnight). Created all-day events now default to 900 (9 AM the day before, GCal's own default). Chose a constant over a setting. | done |
 | 2026-12-03 | The user's idea: longer snoozes, e.g. the water filters on a busy Saturday. Revisits the 2026-10-01 decline of presets, now with a real case. Buttons are now one row, 💤 1 hour · 💤 1 day · 💤 1 week · ✅ Done (the user chose to drop 10 min over a second row); `snooze10` still works for buttons already in the chat. A day or a week keeps the local clock time (wall-clock arithmetic in the account tz), tested across the 2026-11-01 fall-back. Wording fixed for long snoozes: "Snoozed until tomorrow at 10:00 AM" / "until Sat Nov 7 at 10:00 AM", and a timed re-send says "started yesterday at ..." / "started Sat Oct 31 at ..." instead of a bare clock time. All-day chores come back as "today". Known limit: a snooze doesn't follow the event, so if it is moved in GCal meanwhile both fire (Done clears either). | done |
 | 2026-12-03 | **Pi Python:** the journal warns at startup that google-api-core drops Python 3.11 after 2027-10-24 (3.11 itself reaches end of life then too). Nothing breaks that day: the installed 2.38 keeps working, pip settles on the last 3.11-compatible release, and Debian 12 LTS patches python3.11 until mid-2028. The Pi also runs hydrawise-watcher, roku-launcher and three watchlog services, so upgrading the whole system is not a casual fix. **Plan:** around summer 2027, decide whether the Pi is due for a fresh Debian 13 install (brings Python 3.13 for everything). If not, give nudge alone a uv-installed Python 3.13: `uv python install 3.13`, build a new venv beside the old one, point the unit at it, keep `venv-3.11` for rollback; Debian's updates won't cover that Python, so update it by hand. Then update the "Python 3.11+" line in Working agreements. | open: revisit summer 2027 |
 | 2026-12-03 | The user: an event with no popup is fine, so stop flagging it. The "N events with no popup notification" section is gone from the 8:30 brief, and the brief no longer fetches 14 days of events to look for them. `nudge audit` stays as a by-hand check (it never sent anything on its own). Chose removal over a config flag: nothing else needs it, and a flag would only be one more setting. | done |

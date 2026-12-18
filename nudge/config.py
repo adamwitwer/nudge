@@ -51,7 +51,7 @@ class CreateConfig:
     default_calendar: str | None = None  # Family
     alt_calendar: str | None = None  # Personal
     duration: timedelta = timedelta(minutes=30)
-    reminder_minutes: int = 10
+    reminder_minutes: int = 10  # timed events; all-day ones use parse.ALL_DAY_REMINDER_MINUTES
 
 
 @dataclass(frozen=True)

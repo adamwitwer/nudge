@@ -6,7 +6,7 @@ import pytest
 from nudge import create, parse
 from nudge.config import ClaudeConfig, Config, CreateConfig
 from nudge.format import as_html
-from nudge.parse import ParsedEvent, ParseError, Proposal
+from nudge.parse import ParsedEvent, ParseError, Proposal, Repeat
 from nudge.runtime import Runtime
 from nudge.store import Store
 
@@ -18,7 +18,8 @@ CREATE = CreateConfig(default_calendar=FAMILY, alt_calendar=PERSONAL, duration=t
 
 def parsed(**kw):
     base = dict(understood=True, problem=None, title="Dentist", date="2026-10-01", time="15:00",
-                duration_minutes=None, reminder_minutes=None, calendar="family", note=None)
+                duration_minutes=None, reminder_minutes=None, calendar="family", end_date=None,
+                location=None, repeat=None, note=None)
     return ParsedEvent(**{**base, **kw})
 
 
@@ -60,6 +61,52 @@ def test_reminder_is_clamped_to_gcal_maximum():
     assert p.reminder_minutes == 40320  # 4 weeks
 
 
+def test_all_day_event_reminds_the_day_before_not_at_midnight():
+    # 10 min before an all-day event's midnight start is 11:50 PM the night before
+    assert parse.to_proposal(parsed(time=None), CREATE, NY).reminder_minutes == 900  # 9 AM the day before
+    assert parse.to_proposal(parsed(time=None, reminder_minutes=420), CREATE, NY).reminder_minutes == 420
+
+
+def test_multi_day_all_day_event():
+    p = parse.to_proposal(parsed(date="2026-12-26", time=None, end_date="2026-12-30"), CREATE, NY)
+    assert p.start == datetime(2026, 12, 26, tzinfo=NY)
+    assert p.end == datetime(2026, 12, 31, tzinfo=NY)  # exclusive
+
+
+def test_end_date_before_the_start_raises():
+    with pytest.raises(ParseError, match="ends before it starts"):
+        parse.to_proposal(parsed(time=None, end_date="2026-09-30"), CREATE, NY)
+
+
+def test_location_is_kept_out_of_the_title():
+    p = parse.to_proposal(parsed(location="  Main St Library "), CREATE, NY)
+    assert p.title == "Dentist" and p.location == "Main St Library"
+    assert parse.to_proposal(parsed(location="  "), CREATE, NY).location is None
+
+
+def weekly(**kw):
+    base = dict(freq="weekly", interval=1, weekdays=[], month_weeks=[], month_days=[], count=None, until=None)
+    return Repeat(**{**base, **kw})
+
+
+def test_repeating_event_starts_on_its_first_occurrence():
+    # the model said Thu Oct 1, but the rule is Wednesdays
+    p = parse.to_proposal(parsed(repeat=weekly(weekdays=["WE"])), CREATE, NY)
+    assert p.start == datetime(2026, 10, 7, 15, 0, tzinfo=NY)
+    assert p.end == datetime(2026, 10, 7, 15, 30, tzinfo=NY)
+    assert p.rrule == "RRULE:FREQ=WEEKLY;BYDAY=WE" and p.repeats == "Every Wednesday"
+
+
+def test_repeating_multi_day_event_keeps_its_length():
+    p = parse.to_proposal(parsed(time=None, end_date="2026-10-02", repeat=weekly(weekdays=["SA"])), CREATE, NY)
+    assert p.start == datetime(2026, 10, 3, tzinfo=NY) and p.end == datetime(2026, 10, 5, tzinfo=NY)
+
+
+def test_a_pattern_that_cannot_be_written_is_refused():
+    with pytest.raises(ParseError, match="needs the day and which one"):
+        parse.to_proposal(parsed(repeat=weekly(freq="monthly", weekdays=["TU"])), CREATE, NY)
+
+
 # --- the event body sent to Google
 
 
@@ -74,6 +121,22 @@ def test_timed_body():
 def test_all_day_body_uses_dates():
     body = create.event_body(parse.to_proposal(parsed(time=None), CREATE, NY), NY)
     assert body["start"] == {"date": "2026-10-01"} and body["end"] == {"date": "2026-10-02"}
+    assert "recurrence" not in body and "location" not in body
+
+
+def test_body_carries_recurrence_and_location():
+    p = parse.to_proposal(parsed(location="Town pool", repeat=weekly(interval=2, until="2027-06-30")), CREATE, NY)
+    body = create.event_body(p, NY)
+    assert body["recurrence"] == ["RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TH;UNTIL=20270701T035959Z"]
+    assert body["location"] == "Town pool"
+    assert body["start"]["timeZone"] == "America/New_York"  # Google needs it to expand a series
+
+
+def test_proposals_stored_before_these_fields_still_load():
+    payload = create._payload(parse.to_proposal(parsed(), CREATE, NY))
+    for key in ("location", "rrule", "repeats"):
+        del payload[key]
+    assert create._proposal(payload).rrule is None
 
 
 # --- the confirm / create / undo flow
@@ -139,6 +202,36 @@ def test_preview_shows_when_calendar_and_buttons(rt, monkeypatch):
     assert "📅 Family · 🔔 popup 10 min" in text and "assumed next Thursday" in text
     assert [b["callback_data"] for b in keyboard["inline_keyboard"][0]] == ["create:1", "swapcal:1", "cancel:1"]
     assert rt.svc.events().inserted == []  # nothing written yet
+
+
+def test_preview_of_a_repeating_all_day_event(rt, monkeypatch):
+    bot = FakeBot()
+    propose(rt, bot, monkeypatch, title="Water tree", time=None, repeat=weekly(weekdays=["WE"]),
+            location="Back yard")
+    text, _ = bot.sent[0]
+    assert "<b>Water tree</b> · Wed Oct 7 · all day" in text
+    assert "🔁 Every Wednesday" in text and "📍 Back yard" in text
+    assert "📅 Family · 🔔 popup 9:00 AM the day before" in text
+
+
+def test_preview_of_a_multi_day_event_with_an_early_reminder(rt, monkeypatch):
+    bot = FakeBot()
+    propose(rt, bot, monkeypatch, title="Beach", date="2026-12-26", time=None, end_date="2026-12-30",
+            reminder_minutes=2340)
+    text, _ = bot.sent[0]
+    assert "<b>Beach</b> · Sat Dec 26 – Wed Dec 30 · all day" in text
+    assert "🔔 popup 9:00 AM 2 days before" in text
+
+
+def test_undo_of_a_series_says_it_removed_every_occurrence(rt, monkeypatch):
+    bot = FakeBot()
+    ref = propose(rt, bot, monkeypatch, repeat=weekly())
+    create.handle(bot, rt, "create", ref, 1, NOW)
+    (_, body), = rt.svc.events().inserted
+    assert body["recurrence"] == ["RRULE:FREQ=WEEKLY;BYDAY=TH"]
+    _, message, _ = create.handle(bot, rt, "undo", ref, 1, NOW)
+    assert rt.svc.events().deleted == [(FAMILY, "ev123")]  # the series' id: Google drops every instance
+    assert "every occurrence" in as_html(message)
 
 
 def test_create_writes_the_event_and_offers_undo(rt, monkeypatch):

@@ -127,6 +127,10 @@ Discord and want the richer visual formatting.
     With --quiet, between 10 PM and the morning brief time it is held and
     delivered at the brief time. First user: the power-outage watcher
     (section 10).
+[x] Events from Telegram (2026-12-18): can repeat, span several days,
+    and carry a location (section 7). A repeat pattern that can't be
+    written as one rule is refused, not approximated. Created all-day
+    events remind at 9 AM the day before.
 [x] Event titles from Telegram (2026-10-21): keep the sender's words and
     verbs, but fix capitals and obvious misspellings ("dentst" -> "dentist").
     Names, places and unsure words stay as typed.
@@ -306,22 +310,47 @@ Scope: calendar.readonly + calendar.events. The token can now change the
 calendar, so every write sits behind a confirmation button.
 
 Flow: message -> parse.ask (Claude, structured output: title, date, time,
-duration, reminder, calendar, note, plus understood/problem) -> to_proposal
-(resolves dates in the account tz, applies defaults, clamps the reminder to
-GCal's 4-week max) -> stored proposal + preview message -> [Create] inserts
-with a popup override -> [Undo] deletes. Cancel drops the draft so a stale
-button can't write it; creating twice is a no-op.
+duration, end_date, reminder, calendar, location, repeat, note, plus
+understood/problem) -> to_proposal (resolves dates in the account tz,
+applies defaults, clamps the reminder to GCal's 4-week max, checks the
+repeat and builds its RRULE) -> stored proposal + preview message ->
+[Create] inserts with a popup override -> [Undo] deletes. Cancel drops the
+draft so a stale button can't write it; creating twice is a no-op.
+
+Repeating events (2026-12-18): nudge/repeat.py. The model fills in fields
+(freq, interval, weekdays, month_weeks, month_days, count, until), never an
+RRULE string; the code validates them, moves the start to the first real
+occurrence (Google counts an off-pattern start as an extra occurrence),
+writes the RRULE, and describes the same Rule in the preview ("🔁 Monthly on
+the 2nd and 4th Tuesday"). Covers daily/weekly/monthly/yearly, every Nth,
+several weekdays, Nth or last weekday of the month, several dates or the
+last day of the month, and a count or an end date. Anything else (hourly,
+"every 3 days except weekends", Thanksgiving-style yearly weekdays) is
+refused with the reason, never approximated. A series is one event in
+Google, so Undo deletes every occurrence. A timed UNTIL is the end of that
+local day in UTC (RFC 5545).
+
+Also 2026-12-18: multi-day all-day events (end_date, inclusive), a location
+field instead of the place ending up in the title, no 400-character cut on
+pasted confirmations, and all-day events get their popup at 9 AM the day
+before. With the 10 min default they had pinged at 11:50 PM the night before.
 
 Defaults: Family calendar (the preview's button swaps to Personal), 30 min
-duration, 10 min popup. Model claude-opus-5-5, about half a cent per event;
+duration, 10 min popup (all-day: 9 AM the day before). Model claude-opus-5-5, about half a cent per event;
 2.5-5 s per parse, so the bot shows "typing..." meanwhile. Without an
 [claude] api_key nudge stays read-only and says so.
 
 Verified live 2026-09-28: "test event thursday 4pm" -> created on Family
 (Thu Oct 1, 4:00-4:30 PM, popup 10 min) -> Undo removed it.
 
+Verified 2026-12-18: 20 phrasings through the real model (every repeat
+shape above, a non-repeating control, and "every 8 hours", which was
+refused). Then three test series were inserted through create.insert on the
+Pi's token, read back with singleEvents=True as the poller does (right
+dates, popup on every instance, UNTIL boundary kept), and deleted.
+
 Not done: editing or deleting existing events (only Undo of a just-created
-one), recurring events, attendees, structured locations.
+one), editing one occurrence of a series, attendees.
 
 8. STAYING ALIVE (2026-09-29)
 -----------------------------

@@ -20,7 +20,7 @@ NEXT_DAYS = 7
 NEXT_COUNT = 3
 
 HELP = (
-    "Type an event (\"dentist thursday 3pm\") and I'll offer to add it\n"
+    "Type an event (\"dentist thursday 3pm\", \"book club every other Tue 7pm\") to add it\n"
     "/next — the next few events\n"
     "/health — is everything working?\n"
     "/today — today's agenda\n"

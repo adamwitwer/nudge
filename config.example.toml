@@ -59,7 +59,7 @@ api_key = "sk-ant-..."
 default_calendar = "xxxxxxxxxxxxxxxx@group.calendar.google.com"
 alt_calendar = "you@gmail.com"   # the 📅 button on the preview switches to this
 # duration_minutes = 30          # when no end time is given
-# reminder_minutes = 10          # popup added to every created event
+# reminder_minutes = 10          # popup on every created timed event (all-day: 9 AM the day before)
 
 [health]
 # healthchecks.io (or similar) ping URL. nudge pings it after every successful
